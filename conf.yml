@@ -1,0 +1,37 @@
+info:
+  name: "Todolist Announce"
+  identifier: "todolistannounce"
+  description: "Per-user To-Do List and Global Admin Announcements on the Main Dashboard."
+  flags: ""
+  version: "2.0.0"
+  target: "beta-2026-08"
+  author: "DeluzeKitsuu"
+  icon: ""
+  website: ""
+
+admin:
+  view: "admin/view.blade.php"
+  controller: ""
+  css: ""
+  wrapper: ""
+
+dashboard:
+  css: ""
+  wrapper: ""
+  components: "components"
+
+data:
+  directory: "data"
+  public: ""
+  console: ""
+
+database:
+  migrations: "data/migrations"
+
+requests:
+  views: ""
+  app: ""
+  routers:
+    application: ""
+    client: "data/routes/client.php"
+    web: ""
