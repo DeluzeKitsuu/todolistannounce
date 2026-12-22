@@ -6,7 +6,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-2.0.0-06b6d4?style=for-the-badge" alt="Version 3.0.0" />
+    <img src="https://img.shields.io/badge/Version-2.0.0-06b6d4?style=for-the-badge" alt="Version 2.0.0" />
     <img src="https://img.shields.io/badge/Blueprint-beta--2026--08-6366f1?style=for-the-badge" alt="Blueprint Target" />
     <img src="https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge" alt="MIT License" />
   </p>
