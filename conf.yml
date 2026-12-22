@@ -6,8 +6,8 @@ info:
   version: "2.0.0"
   target: "beta-2026-08"
   author: "DeluzeKitsuu"
-  icon: ""
-  website: ""
+  icon: "icon.jpg"
+  website: "https://github.com/DeluzeKitsuu/todolistannounce"
 
 admin:
   view: "admin/view.blade.php"
