@@ -8,3 +8,8 @@ package.json
 package-lock.json
 tsconfig.json
 global.d.ts
+node_modules/
+package.json
+package-lock.json
+tsconfig.json
+global.d.ts
