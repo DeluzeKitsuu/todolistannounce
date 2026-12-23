@@ -92,7 +92,7 @@ class DiscordController extends Controller
         }
 
         $clientId = DiscordBotService::getSetting('client_id');
-        $clientSecret = DiscordBotService::getSetting('client_secret');
+        $clientSecret = DiscordBotService::getSecretSetting('client_secret');
         $redirectUri = rtrim(config('app.url'), '/') . '/';
 
         // 1. Exchange code for access token
@@ -140,11 +140,12 @@ class DiscordController extends Controller
         );
 
         // 3. Send immediate welcome DM via Bot
+        $panelName = (string) config('app.name', 'Pterodactyl Panel');
         $dmResult = DiscordBotService::sendDirectMessage($discordId, [
             'title' => 'Discord Connected Successfully',
             'description' => "Hello **{$username}**! Your Discord account is now linked to your panel To-Do List.\n\nYou will receive instant DMs when you create new tasks and automatic reminders **3 days**, **2 days**, and **1 day** before any scheduled task expires.",
-            'color' => 0x10B981, // Emerald
-            'footer' => ['text' => 'Sylux Panel • Discord Integration'],
+            'color' => 0x10B981,
+            'footer' => ['text' => "{$panelName} • Discord Integration"],
             'timestamp' => $now->toIso8601String(),
         ]);
 
@@ -180,11 +181,12 @@ class DiscordController extends Controller
             return response()->json(['error' => 'Please connect your Discord account first.'], 400);
         }
 
+        $panelName = (string) config('app.name', 'Pterodactyl Panel');
         $res = DiscordBotService::sendDirectMessage($conn->discord_id, [
             'title' => 'Test Notification',
             'description' => 'Your Discord DM connection is working properly!',
             'color' => 0x06B6D4,
-            'footer' => ['text' => 'Sylux Panel • Connection Test'],
+            'footer' => ['text' => "{$panelName} • Connection Test"],
             'timestamp' => Carbon::now()->toIso8601String(),
         ]);
 
@@ -202,16 +204,16 @@ class DiscordController extends Controller
     {
         $this->ensureAdmin($request);
 
-        $botToken = DiscordBotService::getSetting('bot_token', '');
-        $clientSecret = DiscordBotService::getSetting('client_secret', '');
+        $botToken = DiscordBotService::getSecretSetting('bot_token') ?? '';
+        $clientSecret = DiscordBotService::getSecretSetting('client_secret') ?? '';
 
         return response()->json([
             'data' => [
                 'client_id' => DiscordBotService::getSetting('client_id', ''),
-                'has_bot_token' => !empty($botToken),
-                'bot_token_hint' => !empty($botToken) ? '••••' . substr($botToken, -6) : '',
-                'has_client_secret' => !empty($clientSecret),
-                'client_secret_hint' => !empty($clientSecret) ? '••••' . substr($clientSecret, -4) : '',
+                'has_bot_token' => $botToken !== '',
+                'bot_token_hint' => $botToken !== '' ? '••••' . substr($botToken, -6) : '',
+                'has_client_secret' => $clientSecret !== '',
+                'client_secret_hint' => $clientSecret !== '' ? '••••' . substr($clientSecret, -4) : '',
                 'invite_url' => DiscordBotService::getSetting('invite_url', ''),
                 'redirect_uri' => rtrim(config('app.url'), '/') . '/',
             ],
@@ -236,10 +238,10 @@ class DiscordController extends Controller
             DiscordBotService::setSetting('client_id', trim((string) $validated['client_id']));
         }
         if (!empty($validated['bot_token'])) {
-            DiscordBotService::setSetting('bot_token', trim($validated['bot_token']));
+            DiscordBotService::setSecretSetting('bot_token', trim($validated['bot_token']));
         }
         if (!empty($validated['client_secret'])) {
-            DiscordBotService::setSetting('client_secret', trim($validated['client_secret']));
+            DiscordBotService::setSecretSetting('client_secret', trim($validated['client_secret']));
         }
         if (array_key_exists('invite_url', $validated)) {
             DiscordBotService::setSetting('invite_url', trim((string) $validated['invite_url']));

@@ -3,6 +3,7 @@
 namespace Pterodactyl\BlueprintFramework\Extensions\todolistannounce;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -25,11 +26,41 @@ class DiscordBotService
         );
     }
 
+    public static function getSecretSetting(string $key): ?string
+    {
+        $raw = self::getSetting($key);
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($raw);
+        } catch (\Throwable $e) {
+            // Fallback for legacy unencrypted values stored prior to v2.0.0
+            return $raw;
+        }
+    }
+
+    public static function setSecretSetting(string $key, ?string $value): void
+    {
+        if ($value === null || $value === '') {
+            self::setSetting($key, null);
+            return;
+        }
+
+        self::setSetting($key, Crypt::encryptString($value));
+    }
+
     public static function isConfigured(): bool
     {
-        return !empty(self::getSetting('bot_token'))
+        return !empty(self::getSecretSetting('bot_token'))
             && !empty(self::getSetting('client_id'))
-            && !empty(self::getSetting('client_secret'));
+            && !empty(self::getSecretSetting('client_secret'));
+    }
+
+    private static function getPanelName(): string
+    {
+        return (string) config('app.name', 'Pterodactyl Panel');
     }
 
     /**
@@ -39,7 +70,7 @@ class DiscordBotService
      */
     public static function sendDirectMessage(string $discordUserId, array $embed): array
     {
-        $botToken = self::getSetting('bot_token');
+        $botToken = self::getSecretSetting('bot_token');
         if (!$botToken) {
             return ['ok' => false, 'error' => 'Discord Bot Token is not configured by the administrator.'];
         }
@@ -99,6 +130,7 @@ class DiscordBotService
             return;
         }
 
+        $panelName = self::getPanelName();
         $fields = [
             [
                 'name' => 'Priority',
@@ -125,9 +157,9 @@ class DiscordBotService
         self::sendDirectMessage($conn->discord_id, [
             'title' => 'New To-Do Created',
             'description' => "**{$todo->title}**",
-            'color' => 0x06B6D4, // Cyan
+            'color' => 0x06B6D4,
             'fields' => $fields,
-            'footer' => ['text' => 'Sylux Panel • To-Do Notifications'],
+            'footer' => ['text' => "{$panelName} • To-Do Notifications"],
             'timestamp' => Carbon::now()->toIso8601String(),
         ]);
     }
@@ -143,6 +175,7 @@ class DiscordBotService
     public static function processDueReminders(): array
     {
         $now = Carbon::now();
+        $panelName = self::getPanelName();
         $remindedCount = 0;
         $deletedCount = 0;
 
@@ -161,8 +194,8 @@ class DiscordBotService
                     self::sendDirectMessage($conn->discord_id, [
                         'title' => 'To-Do Expired & Removed',
                         'description' => "Your to-do task **{$todo->title}** reached its deadline and has been automatically deleted from your dashboard.",
-                        'color' => 0xEF4444, // Red
-                        'footer' => ['text' => 'Sylux Panel • Auto-Cleanup'],
+                        'color' => 0xEF4444,
+                        'footer' => ['text' => "{$panelName} • Auto-Cleanup"],
                         'timestamp' => $now->toIso8601String(),
                     ]);
                 }
@@ -172,10 +205,10 @@ class DiscordBotService
                 continue;
             }
 
-            // Calculate whole days remaining rounded up (e.g., 65h = 3 days, 40h = 2 days, 18h = 1 day)
+            // Calculate whole days remaining rounded up
             $daysRemaining = (int) ceil($secondsRemaining / 86400);
 
-            // Do not send any reminder if 4 or more days remain (e.g. 5 days)
+            // Do not send any reminder if 4 or more days remain
             if ($daysRemaining > 3) {
                 continue;
             }
@@ -187,7 +220,7 @@ class DiscordBotService
                     self::sendDirectMessage($conn->discord_id, [
                         'title' => 'To-Do Expiration Reminder (3 Days Left)',
                         'description' => "Heads up! Your to-do task **{$todo->title}** will expire and be automatically deleted in **3 days**.",
-                        'color' => 0xF59E0B, // Amber
+                        'color' => 0xF59E0B,
                         'fields' => [
                             [
                                 'name' => 'Scheduled Deletion',
@@ -195,7 +228,7 @@ class DiscordBotService
                                 'inline' => false,
                             ],
                         ],
-                        'footer' => ['text' => 'Sylux Panel • To-Do Reminder'],
+                        'footer' => ['text' => "{$panelName} • To-Do Reminder"],
                         'timestamp' => $now->toIso8601String(),
                     ]);
                 }
@@ -206,7 +239,7 @@ class DiscordBotService
                     self::sendDirectMessage($conn->discord_id, [
                         'title' => 'To-Do Expiration Reminder (2 Days Left)',
                         'description' => "Reminder: Your to-do task **{$todo->title}** will expire and be automatically deleted in **2 days**.",
-                        'color' => 0xF97316, // Orange
+                        'color' => 0xF97316,
                         'fields' => [
                             [
                                 'name' => 'Scheduled Deletion',
@@ -214,7 +247,7 @@ class DiscordBotService
                                 'inline' => false,
                             ],
                         ],
-                        'footer' => ['text' => 'Sylux Panel • To-Do Reminder'],
+                        'footer' => ['text' => "{$panelName} • To-Do Reminder"],
                         'timestamp' => $now->toIso8601String(),
                     ]);
                 }
@@ -228,7 +261,7 @@ class DiscordBotService
                     self::sendDirectMessage($conn->discord_id, [
                         'title' => 'Final Reminder: To-Do Expires in 1 Day',
                         'description' => "Final warning! Your to-do task **{$todo->title}** will expire and be automatically deleted in **less than 24 hours (1 day)**.",
-                        'color' => 0xEF4444, // Red
+                        'color' => 0xEF4444,
                         'fields' => [
                             [
                                 'name' => 'Scheduled Deletion',
@@ -236,7 +269,7 @@ class DiscordBotService
                                 'inline' => false,
                             ],
                         ],
-                        'footer' => ['text' => 'Sylux Panel • Final Reminder'],
+                        'footer' => ['text' => "{$panelName} • Final Reminder"],
                         'timestamp' => $now->toIso8601String(),
                     ]);
                 }
